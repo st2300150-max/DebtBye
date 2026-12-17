@@ -66,4 +66,3 @@ Vite 預設在 `http://localhost:5173`。若要本地使用 API/Prisma，於 `se
 ## 實作範圍
 
 目前 UI 儲存資料於 localStorage，伺服器 API 的示範端點使用記憶體資料；Prisma schema、migration 部署入口及 seed 已提供。若要把正式 UI 寫入 PostgreSQL，需將 API 路由改接 Prisma，並增加登入/裝置識別及成員權限驗證。使用者上傳的收據僅記憶體處理，AI 金鑰預留而未呼叫外部模型。
-

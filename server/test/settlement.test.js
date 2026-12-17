@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import {calculateBalances,optimizeSettlements,splitExpense} from '../src/lib/settlement.js';
+test('多人多筆交叉分帳並產生清償轉帳',()=>{const members=[{id:'a'},{id:'b'},{id:'c'}];const expenses=[{payerId:'a',amount:300,shares:[{memberId:'a',amount:100},{memberId:'b',amount:100},{memberId:'c',amount:100}]},{payerId:'b',amount:90,shares:[{memberId:'a',amount:30},{memberId:'b',amount:30},{memberId:'c',amount:30}]}];const b=calculateBalances(members,expenses);assert.deepEqual(b,{a:170,b:-40,c:-130});assert.equal(optimizeSettlements(b).reduce((s,x)=>s+x.amount,0),170);});
+test('部分分攤者只承擔參與的帳目',()=>{const b=calculateBalances([{id:'a'},{id:'b'},{id:'c'}],[{payerId:'a',amount:100,shares:[{memberId:'a',amount:50},{memberId:'b',amount:50}]}]);assert.deepEqual(b,{a:50,b:-50,c:0});});
+test('尾數歸付款人且金額吻合',()=>{const s=splitExpense({amount:100,participants:[{id:'a'},{id:'b'},{id:'c'}],payerId:'a'});assert.deepEqual(s.map(x=>x.amount),[34,33,33]);});
+test('部分還款後重新結算減少欠款',()=>{const m=[{id:'a'},{id:'b'}],e=[{payerId:'a',amount:100,shares:[{memberId:'a',amount:50},{memberId:'b',amount:50}]}];assert.deepEqual(calculateBalances(m,e,[{fromId:'b',toId:'a',amount:20}]),{a:30,b:-30});});

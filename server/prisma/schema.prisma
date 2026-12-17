@@ -1,0 +1,93 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+model Group {
+  id String @id @default(cuid())
+  name String
+  inviteCode String @unique
+  createdAt DateTime @default(now())
+  members Member[]
+  expenses Expense[]
+  repayments Repayment[]
+}
+model Member {
+  id String @id @default(cuid())
+  name String
+  groupId String
+  createdAt DateTime @default(now())
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  paidExpenses Expense[]
+  shares ExpenseShare[]
+  sentRepayments Repayment[] @relation("RepaymentSender")
+  receivedRepayments Repayment[] @relation("RepaymentReceiver")
+  badges Badge[]
+  @@index([groupId])
+}
+model Category {
+  id String @id @default(cuid())
+  name String @unique
+  emoji String
+  commonItems CommonItem[]
+  expenses Expense[]
+}
+model CommonItem {
+  id String @id @default(cuid())
+  name String
+  price Int
+  categoryId String
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+}
+model Expense {
+  id String @id @default(cuid())
+  groupId String
+  categoryId String
+  payerId String
+  itemName String
+  quantity Int @default(1)
+  amount Int
+  splitType String @default("EQUAL")
+  createdAt DateTime @default(now())
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id])
+  payer Member @relation(fields: [payerId], references: [id])
+  shares ExpenseShare[]
+  history ExpenseHistory[]
+  @@index([groupId])
+}
+model ExpenseShare {
+  id String @id @default(cuid())
+  expenseId String
+  memberId String
+  amount Int
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  @@unique([expenseId, memberId])
+}
+model Repayment {
+  id String @id @default(cuid())
+  groupId String
+  fromId String
+  toId String
+  amount Int
+  createdAt DateTime @default(now())
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  from Member @relation("RepaymentSender", fields: [fromId], references: [id])
+  to Member @relation("RepaymentReceiver", fields: [toId], references: [id])
+  @@index([groupId])
+}
+model Badge {
+  id String @id @default(cuid())
+  memberId String
+  kind String
+  awardedAt DateTime @default(now())
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  @@unique([memberId, kind])
+}
+model ExpenseHistory {
+  id String @id @default(cuid())
+  expenseId String
+  action String
+  snapshot Json
+  createdAt DateTime @default(now())
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+}
